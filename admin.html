@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CheckThenBuy Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f3;color:#18231f;font-family:system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}
+.panel{background:white;padding:35px;border-radius:16px;width:100%;max-width:420px;box-shadow:0 8px 35px #00000010}
+h1{margin:0 0 8px}
+p{color:#68766f}
+label{display:block;margin-top:20px;font-weight:600}
+input{width:100%;padding:13px;margin-top:7px;border:1px solid #ccd5ce;border-radius:8px;font-size:16px}
+button{width:100%;padding:14px;margin-top:24px;border:0;border-radius:8px;background:#183e32;color:white;font-size:16px;font-weight:700;cursor:pointer}
+#message{font-size:13px;overflow-wrap:anywhere}
+#dashboard{display:none}
+</style>
+</head>
+<body>
+<section class="panel">
+<div id="login">
+<h1>CheckThenBuy</h1>
+<p>Private administrator login</p>
+<form id="loginForm">
+<label>Email</label>
+<input id="email" type="email" required autocomplete="username">
+<label>Password</label>
+<input id="password" type="password" required autocomplete="current-password">
+<button type="submit">Sign in</button>
+</form>
+<p id="message" role="status"></p>
+</div>
+<div id="dashboard">
+<h1>Welcome, Admin</h1>
+<p>You are authenticated.</p>
+<p>Our private dashboard foundation is ready. Automation features will be added next.</p>
+<button id="logout">Sign out</button>
+</div>
+</section>
+<script>
+const SUPABASE_URL = "https://ctspsvpchvriqohjjyer.supabase.co";
+const SUPABASE_KEY = "sb_publishable_r-mEWR6UH7xTndYVq4k_7Q_qUATPA_l";
+
+const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const login = document.getElementById("login");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+
+function showDashboard(){
+  login.style.display = "none";
+  dashboard.style.display = "block";
+}
+
+function showLogin(){
+  dashboard.style.display = "none";
+  login.style.display = "block";
+}
+
+async function checkSession(){
+  const {data,error} = await client.auth.getSession();
+  if(error) {
+    message.textContent = error.message;
+    return;
+  }
+  if(data.session) showDashboard();
+  else showLogin();
+}
+
+document.getElementById("loginForm").addEventListener("submit",async(e)=>{
+  e.preventDefault();
+  message.textContent = "Signing in...";
+  const {error} = await client.auth.signInWithPassword({
+    email:document.getElementById("email").value.trim(),
+    password:document.getElementById("password").value
+  });
+  if(error){
+    message.textContent = error.message;
+    return;
+  }
+  message.textContent = "";
+  showDashboard();
+});
+
+document.getElementById("logout").addEventListener("click",async()=>{
+  await client.auth.signOut();
+  showLogin();
+});
+
+client.auth.onAuthStateChange((event,session)=>{
+  if(session) showDashboard();
+  else showLogin();
+});
+
+checkSession();
+</script>
+</body>
+</html>
