@@ -102,28 +102,33 @@ label{font-size:13px;font-weight:650}
       <div class="user" id="userEmail">Administrator</div>
     </div>
 
-    <div class="stats">
-      <div class="card">
-        <div class="stat-label">Scheduled posts</div>
-        <div class="stat-value">—</div>
-        <div class="stat-note">Awaiting publishing integration</div>
-      </div>
-      <div class="card">
-        <div class="stat-label">Queue target</div>
-        <div class="stat-value">4</div>
-        <div class="stat-note">Minimum scheduled posts</div>
-      </div>
-      <div class="card">
-        <div class="stat-label">AI automation</div>
-        <div class="stat-value" style="font-size:19px">Not connected</div>
-        <div class="stat-note">Backend setup required</div>
-      </div>
-      <div class="card">
-        <div class="stat-label">Published posts</div>
-        <div class="stat-value">—</div>
-        <div class="stat-note">Awaiting publishing integration</div>
-      </div>
-    </div>
+    
+<div class="stats">
+  <div class="card">
+    <div class="stat-label">Scheduled posts</div>
+    <div class="stat-value" id="scheduledCount">—</div>
+    <div class="stat-note">Currently scheduled</div>
+  </div>
+
+  <div class="card">
+    <div class="stat-label">Queue target</div>
+    <div class="stat-value" id="queueTarget">4</div>
+    <div class="stat-note">Minimum scheduled posts</div>
+  </div>
+
+  <div class="card">
+    <div class="stat-label">AI automation</div>
+    <div class="stat-value" id="automationStatus" style="font-size:19px">Not connected</div>
+    <div class="stat-note">Backend connection status</div>
+  </div>
+
+  <div class="card">
+    <div class="stat-label">Published posts</div>
+    <div class="stat-value" id="publishedCount">—</div>
+    <div class="stat-note">Successfully published</div>
+  </div>
+</div>
+
 
     <h2 class="section-title">Automation overview</h2>
     <div class="grid">
@@ -193,11 +198,63 @@ function showLogin(){
   loginPanel.style.display = "block";
 }
 
-function showApp(session){
+
+async function showApp(session){
   loginPanel.style.display = "none";
   appPanel.style.display = "block";
+
   document.getElementById("userEmail").textContent =
     session.user.email || "Administrator";
+
+  await loadDashboardData();
+}
+
+async function loadDashboardData(){
+  const scheduledEl = document.getElementById("scheduledCount");
+  const publishedEl = document.getElementById("publishedCount");
+  const targetEl = document.getElementById("queueTarget");
+  const automationEl = document.getElementById("automationStatus");
+
+  try {
+    const { count: scheduledCount, error: scheduledError } =
+      await client
+        .from("publishing_queue")
+        .select("*", { count: "exact", head: true })
+        .not("scheduled_at", "is", null)
+        .in("status", ["pending", "scheduled"]);
+
+    if (scheduledError) throw scheduledError;
+
+    const { count: publishedCount, error: publishedError } =
+      await client
+        .from("post_history")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "published");
+
+    if (publishedError) throw publishedError;
+
+    const { data: settings, error: settingsError } =
+      await client
+        .from("automation_settings")
+        .select("minimum_queue_target, automation_enabled")
+        .eq("id", 1)
+        .single();
+
+    if (settingsError) throw settingsError;
+
+    scheduledEl.textContent = scheduledCount ?? 0;
+    publishedEl.textContent = publishedCount ?? 0;
+    targetEl.textContent = settings.minimum_queue_target;
+
+    automationEl.textContent =
+      settings.automation_enabled ? "Enabled" : "Disabled";
+
+  } catch(error) {
+    console.error("Dashboard loading error:", error);
+    scheduledEl.textContent = "Error";
+    publishedEl.textContent = "Error";
+    automationEl.textContent = "Unavailable";
+  }
 }
 
 document.getElementById("loginForm").addEventListener("submit",async(e)=>{
@@ -220,9 +277,14 @@ document.getElementById("logout").addEventListener("click",async()=>{
   showLogin();
 });
 
-client.auth.onAuthStateChange((event,session)=>{
-  if(session) showApp(session);
-  else showLogin();
+client.auth.onAuthStateChange((event, session) => {
+  setTimeout(() => {
+    if (session) {
+      showApp(session);
+    } else {
+      showLogin();
+    }
+  }, 0);
 });
 
 async function initialize(){
