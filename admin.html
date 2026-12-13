@@ -163,6 +163,42 @@ label{font-size:13px;font-weight:650}
       </section>
     </div>
 
+    <h2 class="section-title">Publishing Queue</h2>
+
+<section class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+      <h3 style="margin:0;font-size:15px">Queued content</h3>
+      <p class="muted">Posts currently stored in Supabase.</p>
+    </div>
+
+    <button class="action secondary" id="refreshQueue">
+      Refresh Queue
+    </button>
+  </div>
+
+  <div class="queue-table-wrap">
+    <table class="queue-table">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Platform</th>
+          <th>Type</th>
+          <th>Scheduled time</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="queueTableBody">
+        <tr>
+          <td colspan="5" class="queue-empty">Loading queue...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="muted" id="queueMessage"></p>
+</section>
+
     <h2 class="section-title">Recent activity</h2>
     <section class="card">
       <div class="activity">
