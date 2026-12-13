@@ -4,76 +4,206 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CheckThenBuy Admin</title>
+<title>CheckThenBuy | Admin Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+:root {
+  --green:#183e32;
+  --green-light:#e9f1ec;
+  --bg:#f5f7f5;
+  --muted:#718078;
+  --border:#e5eae6;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#f3f6f3;color:#18231f;font-family:system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}
-.panel{background:white;padding:35px;border-radius:16px;width:100%;max-width:420px;box-shadow:0 8px 35px #00000010}
-h1{margin:0 0 8px}
-p{color:#68766f}
-label{display:block;margin-top:20px;font-weight:600}
-input{width:100%;padding:13px;margin-top:7px;border:1px solid #ccd5ce;border-radius:8px;font-size:16px}
-button{width:100%;padding:14px;margin-top:24px;border:0;border-radius:8px;background:#183e32;color:white;font-size:16px;font-weight:700;cursor:pointer}
-#message{font-size:13px;overflow-wrap:anywhere}
-#dashboard{display:none}
+body{margin:0;background:var(--bg);color:#18231f;font-family:system-ui,-apple-system,sans-serif}
+button{font:inherit;cursor:pointer}
+.layout{min-height:100vh;display:grid;grid-template-columns:245px 1fr}
+.sidebar{background:#fff;border-right:1px solid var(--border);padding:25px 18px}
+.brand{font-size:21px;font-weight:800;margin:5px 8px 38px}
+.brand span{background:var(--green);color:white;padding:7px 10px;border-radius:8px;margin-right:8px}
+.nav-label{font-size:10px;letter-spacing:1.5px;color:#9aa69f;font-weight:800;margin:25px 10px 10px}
+.nav-item{padding:12px 13px;border-radius:9px;margin:4px 0;color:#59665f;font-size:14px}
+.nav-item.active{background:var(--green-light);color:var(--green);font-weight:700}
+.sidebar-bottom{margin-top:45px}
+.main{min-width:0;padding:30px 38px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:34px}
+.topbar h1{font-size:27px;margin:0}
+.sub{color:var(--muted);font-size:13px;margin-top:5px}
+.user{background:white;border:1px solid var(--border);border-radius:30px;padding:9px 14px;font-size:12px;color:#59665f}
+.section-title{font-size:16px;margin:28px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.card{background:white;border:1px solid var(--border);border-radius:13px;padding:20px}
+.stat-label{color:var(--muted);font-size:12px}
+.stat-value{font-size:27px;font-weight:750;margin-top:10px}
+.stat-note{font-size:11px;color:var(--muted);margin-top:5px}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+.status-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border);font-size:13px}
+.status-row:last-child{border:0}
+.status{color:#9a6b26;background:#fff5df;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.status.green{color:#26704b;background:#e8f5ed}
+.queue-number{font-size:42px;font-weight:800;color:var(--green)}
+.progress{height:8px;background:#edf1ed;border-radius:20px;overflow:hidden;margin:14px 0}
+.progress div{height:100%;width:0;background:var(--green)}
+.muted{color:var(--muted);font-size:12px;line-height:1.6}
+.action{background:var(--green);color:white;border:0;border-radius:8px;padding:11px 15px;font-weight:650}
+.action.secondary{background:white;color:var(--green);border:1px solid var(--border)}
+.wide{width:100%;margin-top:15px}
+.activity{padding:14px 0;border-bottom:1px solid var(--border);font-size:13px}
+.activity:last-child{border:0}
+#login{max-width:420px;margin:12vh auto;background:white;padding:35px;border-radius:16px;border:1px solid var(--border)}
+#login h1{margin:0 0 8px}
+input{display:block;width:100%;padding:13px;border:1px solid #ccd5ce;border-radius:8px;margin:8px 0 18px;font-size:15px}
+label{font-size:13px;font-weight:650}
+#message{font-size:13px;color:#a33;overflow-wrap:anywhere}
+#app{display:none}
+@media(max-width:950px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+@media(max-width:650px){.layout{grid-template-columns:1fr}.sidebar{display:none}.main{padding:22px 16px}.topbar{align-items:flex-start;flex-direction:column}.stats{gap:9px}.card{padding:15px}}
 </style>
 </head>
 <body>
-<section class="panel">
-<div id="login">
-<h1>CheckThenBuy</h1>
-<p>Private administrator login</p>
-<form id="loginForm">
-<label>Email</label>
-<input id="email" type="email" required autocomplete="username">
-<label>Password</label>
-<input id="password" type="password" required autocomplete="current-password">
-<button type="submit">Sign in</button>
-</form>
-<p id="message" role="status"></p>
-</div>
-<div id="dashboard">
-<h1>Welcome, Admin</h1>
-<p>You are authenticated.</p>
-<p>Our private dashboard foundation is ready. Automation features will be added next.</p>
-<button id="logout">Sign out</button>
-</div>
+
+<section id="login">
+  <h1>CheckThenBuy</h1>
+  <p class="muted">Private administrator access</p>
+  <form id="loginForm">
+    <label for="email">Email address</label>
+    <input id="email" type="email" required autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" type="password" required autocomplete="current-password">
+    <button class="action wide" type="submit">Sign in</button>
+  </form>
+  <p id="message" role="status"></p>
 </section>
+
+<div id="app">
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><span>C</span>CheckThenBuy</div>
+    <div class="nav-label">WORKSPACE</div>
+    <div class="nav-item active">▦ &nbsp; Overview</div>
+    <div class="nav-item">▤ &nbsp; Publishing Queue</div>
+    <div class="nav-item">✦ &nbsp; AI Automation</div>
+    <div class="nav-item">▣ &nbsp; Products & Links</div>
+    <div class="nav-label">MANAGEMENT</div>
+    <div class="nav-item">◷ &nbsp; Post History</div>
+    <div class="nav-item">☷ &nbsp; Activity Logs</div>
+    <div class="nav-item">⚙ &nbsp; Settings</div>
+    <div class="sidebar-bottom">
+      <button class="action secondary wide" id="logout">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1>Dashboard</h1>
+        <div class="sub">Your CheckThenBuy automation control center</div>
+      </div>
+      <div class="user" id="userEmail">Administrator</div>
+    </div>
+
+    <div class="stats">
+      <div class="card">
+        <div class="stat-label">Scheduled posts</div>
+        <div class="stat-value">—</div>
+        <div class="stat-note">Awaiting publishing integration</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Queue target</div>
+        <div class="stat-value">4</div>
+        <div class="stat-note">Minimum scheduled posts</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">AI automation</div>
+        <div class="stat-value" style="font-size:19px">Not connected</div>
+        <div class="stat-note">Backend setup required</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Published posts</div>
+        <div class="stat-value">—</div>
+        <div class="stat-note">Awaiting publishing integration</div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Automation overview</h2>
+    <div class="grid">
+      <section class="card">
+        <h3 style="margin:0 0 18px;font-size:15px">Publishing queue</h3>
+        <div class="queue-number">— <span style="font-size:14px;color:#718078">/ 4 posts</span></div>
+        <div class="progress"><div></div></div>
+        <p class="muted">Queue information will appear here after we connect the publishing platform.</p>
+        <div class="status-row">
+          <span>Queue monitoring</span><span class="status">Not connected</span>
+        </div>
+        <div class="status-row">
+          <span>Automatic content creation</span><span class="status">Not connected</span>
+        </div>
+        <div class="status-row">
+          <span>Automatic scheduling</span><span class="status">Not connected</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 style="margin:0 0 18px;font-size:15px">Automation settings</h3>
+        <div class="stat-label">Minimum queue target</div>
+        <div class="stat-value">4 posts</div>
+        <p class="muted">When the actual scheduled queue falls below four, the backend should request new content from the AI workflow.</p>
+        <div class="status-row">
+          <span>Trigger destination</span><strong>AI backend</strong>
+        </div>
+        <div class="status-row">
+          <span>User notification</span><strong>After scheduling</strong>
+        </div>
+        <button class="action secondary wide" disabled>Automation setup pending</button>
+      </section>
+    </div>
+
+    <h2 class="section-title">Recent activity</h2>
+    <section class="card">
+      <div class="activity">
+        <strong>Admin dashboard created</strong>
+        <div class="muted">Initial dashboard interface</div>
+      </div>
+      <div class="activity">
+        <strong>Supabase authentication configured</strong>
+        <div class="muted">Administrator login connected</div>
+      </div>
+      <div class="activity">
+        <strong>Automation backend pending</strong>
+        <div class="muted">No automatic publishing actions are enabled yet</div>
+      </div>
+    </section>
+
+    <p class="muted" style="margin-top:25px">CheckThenBuy · Private Admin Dashboard</p>
+  </main>
+</div>
+</div>
+
 <script>
 const SUPABASE_URL = "https://ctspsvpchvriqohjjyer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_r-mEWR6UH7xTndYVq4k_7Q_qUATPA_l";
-
 const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const login = document.getElementById("login");
-const dashboard = document.getElementById("dashboard");
+const loginPanel = document.getElementById("login");
+const appPanel = document.getElementById("app");
 const message = document.getElementById("message");
 
-function showDashboard(){
-  login.style.display = "none";
-  dashboard.style.display = "block";
-}
-
 function showLogin(){
-  dashboard.style.display = "none";
-  login.style.display = "block";
+  appPanel.style.display = "none";
+  loginPanel.style.display = "block";
 }
 
-async function checkSession(){
-  const {data,error} = await client.auth.getSession();
-  if(error) {
-    message.textContent = error.message;
-    return;
-  }
-  if(data.session) showDashboard();
-  else showLogin();
+function showApp(session){
+  loginPanel.style.display = "none";
+  appPanel.style.display = "block";
+  document.getElementById("userEmail").textContent =
+    session.user.email || "Administrator";
 }
 
 document.getElementById("loginForm").addEventListener("submit",async(e)=>{
   e.preventDefault();
   message.textContent = "Signing in...";
-  const {error} = await client.auth.signInWithPassword({
+  const {data,error} = await client.auth.signInWithPassword({
     email:document.getElementById("email").value.trim(),
     password:document.getElementById("password").value
   });
@@ -82,7 +212,7 @@ document.getElementById("loginForm").addEventListener("submit",async(e)=>{
     return;
   }
   message.textContent = "";
-  showDashboard();
+  showApp(data.session);
 });
 
 document.getElementById("logout").addEventListener("click",async()=>{
@@ -91,11 +221,21 @@ document.getElementById("logout").addEventListener("click",async()=>{
 });
 
 client.auth.onAuthStateChange((event,session)=>{
-  if(session) showDashboard();
+  if(session) showApp(session);
   else showLogin();
 });
 
-checkSession();
+async function initialize(){
+  const {data,error} = await client.auth.getSession();
+  if(error){
+    message.textContent = error.message;
+    showLogin();
+    return;
+  }
+  if(data.session) showApp(data.session);
+  else showLogin();
+}
+initialize();
 </script>
 </body>
 </html>
